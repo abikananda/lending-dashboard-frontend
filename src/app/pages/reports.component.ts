@@ -39,9 +39,9 @@ interface ReportsView {
             <div><small>Difference</small><strong [class.negative]="r.investedAmountDifference!==0">{{r.investedAmountDifference|currency:'INR':'symbol':'1.2-2'}}</strong></div>
           </div>
           <p class="file">{{r.fileName||'No file name'}}, imported {{r.importedAt?(r.importedAt|date:'medium'):'—'}}</p>
-          <div class="table-wrap"><table><thead><tr><th>Row</th><th>Loan / Scheme</th><th>Borrower</th><th>Result</th><th>Source invested</th><th>Ledger invested</th><th>Details</th></tr></thead><tbody>
-            @for(row of r.rows; track $index){<tr><td>{{row.rowNumber??'—'}}</td><td><strong>{{row.loanId||'—'}}</strong><small>{{row.schemeId||'—'}}</small></td><td>{{row.borrowerName||'—'}}</td><td><span class="status" [class.good]="row.status==='MATCHED'" [class.bad]="row.status!=='MATCHED'">{{row.status}}</span></td><td>{{row.sourceInvestedAmount|currency:'INR':'symbol':'1.2-2'}}</td><td>{{row.ledgerInvestedAmount|currency:'INR':'symbol':'1.2-2'}}</td><td>{{row.details}}</td></tr>}
-            @empty {<tr><td colspan="7" class="empty">No loan rows found in the selected import.</td></tr>}
+          <div class="table-wrap"><table><thead><tr><th>Row</th><th>Loan / Scheme</th><th>Borrower</th><th>Result</th><th>Source invested</th><th>Ledger invested</th><th>Source received</th><th>Ledger received</th><th>Details</th></tr></thead><tbody>
+            @for(row of r.rows; track $index){<tr><td>{{row.rowNumber??'—'}}</td><td><strong>{{row.loanId||'—'}}</strong><small>{{row.schemeId||'—'}}</small></td><td>{{row.borrowerName||'—'}}</td><td><span class="status" [class.good]="row.status==='MATCHED'" [class.bad]="row.status!=='MATCHED'">{{row.status}}</span></td><td>{{row.sourceInvestedAmount|currency:'INR':'symbol':'1.2-2'}}</td><td>{{row.ledgerInvestedAmount|currency:'INR':'symbol':'1.2-2'}}</td><td>{{row.sourceReceivedAmount|currency:'INR':'symbol':'1.2-2'}}</td><td>{{row.ledgerReceivedAmount|currency:'INR':'symbol':'1.2-2'}}</td><td>{{row.details}}</td></tr>}
+            @empty {<tr><td colspan="9" class="empty">No loan rows found in the selected import.</td></tr>}
           </tbody></table></div>
         } @else { <p class="empty">No loan-report imports are available yet.</p> }
       </section>

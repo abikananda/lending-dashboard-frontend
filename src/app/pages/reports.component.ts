@@ -1,11 +1,12 @@
 import { AsyncPipe, CurrencyPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { BehaviorSubject, catchError, forkJoin, map, of, shareReplay, switchMap } from 'rxjs';
-import { ApiService, InvestmentReconciliationReport, RecoveryReport } from '../core/api.service';
+import { ApiService, BusinessDay, InvestmentReconciliationReport, RecoveryReport } from '../core/api.service';
 
 interface ReportsView {
   reconciliation: InvestmentReconciliationReport | null;
   recovery: RecoveryReport | null;
+  businessDay: BusinessDay | null;
   error: string | null;
 }
 
@@ -21,6 +22,7 @@ interface ReportsView {
       </header>
 
       @if (vm.error) { <p class="error">{{vm.error}}</p> }
+      @if (vm.businessDay; as day) { <p class="file">India reporting date: {{day.reportingDate}} · {{day.timeZone}}</p> }
 
       <section class="panel">
         <div class="panel-head"><div><span class="tag">IMPORT CONTROL</span><h2>Investment reconciliation</h2><p>Latest loan-report import versus calculated loan ledger.</p></div>
@@ -76,11 +78,13 @@ export class ReportsComponent {
     switchMap(() => forkJoin({
       reconciliation: this.api.investmentReconciliation(),
       recovery: this.api.recovery(),
+      businessDay: this.api.businessDay(),
     }).pipe(
-      map(({ reconciliation, recovery }) => ({ reconciliation, recovery, error: null } as ReportsView)),
+      map(({ reconciliation, recovery, businessDay }) => ({ reconciliation, recovery, businessDay, error: null } as ReportsView)),
       catchError((error: unknown) => of({
         reconciliation: null,
         recovery: null,
+        businessDay: null,
         error: error instanceof Error ? error.message : 'Unable to load financial reports',
       } as ReportsView)),
     )),

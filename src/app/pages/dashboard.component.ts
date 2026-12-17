@@ -1,6 +1,7 @@
 import { AsyncPipe, CurrencyPipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { NgxChartsModule, ScaleType } from '@swimlane/ngx-charts';
 import { BehaviorSubject, catchError, combineLatest, map, of, shareReplay, switchMap } from 'rxjs';
 import { ApiService, Loan, Summary } from '../core/api.service';
@@ -11,7 +12,7 @@ interface LoanTableView { filtered:Loan[]; page:Loan[]; totalPages:number; start
 @Component({
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AsyncPipe, CurrencyPipe, DecimalPipe, FormsModule, NgxChartsModule],
+  imports: [AsyncPipe, CurrencyPipe, DecimalPipe, FormsModule, NgxChartsModule, RouterLink],
   template: `
     @if(vm$|async; as vm){
       <header class="page-head">
@@ -86,10 +87,10 @@ interface LoanTableView { filtered:Loan[]; page:Loan[]; totalPages:number; start
       </section>
 
       <article class="panel loans-panel">
-        <div class="panel-head"><div><span class="section-tag red">LATEST ACTIVITY</span><h3>Recent loans</h3><p class="table-note">Latest 100 loans across all investment dates</p></div><div class="loan-filters">@for(filter of ['ACTIVE','ALL','CLOSED','NPA'];track filter){<button [class.selected]="loanFilter===filter" (click)="setLoanFilter(filter)">{{filter}}</button>}</div></div>
+        <div class="panel-head"><div><span class="section-tag red">LATEST ACTIVITY</span><h3>Recent loans</h3><p class="table-note">All loans across all investment dates</p></div><div class="loan-filters">@for(filter of ['ACTIVE','ALL','CLOSED','NPA'];track filter){<button [class.selected]="loanFilter===filter" (click)="setLoanFilter(filter)">{{filter}}</button>}</div></div>
         <div class="table-tools"><input type="search" [(ngModel)]="loanSearch" (ngModelChange)="loanPage=1" placeholder="Search loan ID, borrower or status"><label>Rows <select [(ngModel)]="loanPageSize" (ngModelChange)="loanPage=1"><option [ngValue]="10">10</option><option [ngValue]="20">20</option><option [ngValue]="50">50</option></select></label></div>
         <div class="table-responsive"><table class="table"><thead><tr><th><button (click)="sortLoans('loanId')">Loan {{sortMark('loanId')}}</button></th><th><button (click)="sortLoans('investmentDate')">Investment date {{sortMark('investmentDate')}}</button></th><th><button (click)="sortLoans('investedAmount')">Invested {{sortMark('investedAmount')}}</button></th><th><button (click)="sortLoans('amountReceived')">Received {{sortMark('amountReceived')}}</button></th><th><button (click)="sortLoans('calculatedInterestReceived')">Interest {{sortMark('calculatedInterestReceived')}}</button></th><th><button (click)="sortLoans('returnPercentage')">Return {{sortMark('returnPercentage')}}</button></th><th><button (click)="sortLoans('outstandingPrincipal')">Outstanding {{sortMark('outstandingPrincipal')}}</button></th><th><button (click)="sortLoans('tenureMonths')">Tenure {{sortMark('tenureMonths')}}</button></th><th><button (click)="sortLoans('dpd')">DPD {{sortMark('dpd')}}</button></th><th><button (click)="sortLoans('loanStatus')">Status {{sortMark('loanStatus')}}</button></th></tr></thead><tbody>
-          @for(l of recentLoans(vm.loans);track l.schemeId){<tr [title]="l.comments||''"><td><div class="borrower"><span>{{initials(l.borrowerName||l.loanId)}}</span><div><strong>{{l.borrowerName||l.loanId||'Unknown loan'}}</strong><small>{{l.schemeId}}</small></div></div></td><td>{{l.investmentDate}}</td><td>{{l.investedAmount|currency:'INR':'symbol':'1.0-0'}}</td><td class="positive">{{l.amountReceived|currency:'INR':'symbol':'1.0-0'}}</td><td class="interest">{{l.calculatedInterestReceived|currency:'INR':'symbol':'1.0-0'}}</td><td>{{l.returnPercentage|number:'1.1-2'}}%</td><td>{{l.outstandingPrincipal|currency:'INR':'symbol':'1.0-0'}}</td><td>{{l.tenureMonths}} mo</td><td><span class="dpd" [class.risk]="l.dpd>7">{{l.dpd}}</span></td><td><span class="status" [class.active]="l.loanStatus==='ACTIVE'" [class.npa]="l.npa">{{l.npa?'NPA':l.loanStatus}}</span></td></tr>}
+          @for(l of recentLoans(vm.loans);track l.schemeId){<tr [title]="l.comments||''"><td><div class="borrower"><span>{{initials(l.borrowerName||l.loanId)}}</span><div><strong>{{l.borrowerName||l.loanId||'Unknown loan'}}</strong>@if(l.loanId){<a [routerLink]="['/loans',l.loanId,'repayments']">Repayment history</a>}<small>{{l.schemeId}}</small></div></div></td><td>{{l.investmentDate}}</td><td>{{l.investedAmount|currency:'INR':'symbol':'1.0-0'}}</td><td class="positive">{{l.amountReceived|currency:'INR':'symbol':'1.0-0'}}</td><td class="interest">{{l.calculatedInterestReceived|currency:'INR':'symbol':'1.0-0'}}</td><td>{{l.returnPercentage|number:'1.1-2'}}%</td><td>{{l.outstandingPrincipal|currency:'INR':'symbol':'1.0-0'}}</td><td>{{l.tenureMonths}} mo</td><td><span class="dpd" [class.risk]="l.dpd>7">{{l.dpd}}</span></td><td><span class="status" [class.active]="l.loanStatus==='ACTIVE'" [class.npa]="l.npa">{{l.npa?'NPA':l.loanStatus}}</span></td></tr>}
           @empty{<tr><td colspan="10"><div class="empty"><span>◫</span><strong>No {{loanFilter.toLowerCase()}} loans found</strong><p>Choose another filter or upload a lending report.</p></div></td></tr>}
         </tbody></table></div><div class="pagination"><span>{{pageStart(vm.loans)}}–{{pageEnd(vm.loans)}} of {{filteredRecentLoans(vm.loans).length}}</span><div><button [disabled]="loanPage===1" (click)="loanPage=loanPage-1">Previous</button><strong>Page {{loanPage}} of {{totalLoanPages(vm.loans)}}</strong><button [disabled]="loanPage>=totalLoanPages(vm.loans)" (click)="loanPage=loanPage+1">Next</button></div></div>
       </article>
@@ -141,7 +142,7 @@ export class DashboardComponent {
     const search=this.loanSearch.trim().toLowerCase();
     const cached=this.tableCache;
     if(cached&&cached.loans===loans&&cached.filter===this.loanFilter&&cached.search===search&&cached.page===this.loanPage&&cached.pageSize===this.loanPageSize&&cached.sort===this.loanSort&&cached.direction===this.loanSortDirection)return cached.view;
-    const filtered=[...loans].sort((a,b)=>String(b.investmentDate).localeCompare(String(a.investmentDate))).slice(0,100).filter(loan=>this.loanFilter==='ALL'||(this.loanFilter==='NPA'?loan.npa:loan.loanStatus===this.loanFilter)).filter(loan=>!search||[loan.loanId,loan.schemeId,loan.borrowerName,loan.loanStatus,loan.comments].some(value=>String(value||'').toLowerCase().includes(search))).sort((a,b)=>{const left=a[this.loanSort]??'',right=b[this.loanSort]??'';const result=typeof left==='number'&&typeof right==='number'?left-right:String(left).localeCompare(String(right));return this.loanSortDirection==='asc'?result:-result;});
+    const filtered=[...loans].sort((a,b)=>String(b.investmentDate).localeCompare(String(a.investmentDate))).filter(loan=>this.loanFilter==='ALL'||(this.loanFilter==='NPA'?loan.npa:loan.loanStatus===this.loanFilter)).filter(loan=>!search||[loan.loanId,loan.schemeId,loan.borrowerName,loan.loanStatus,loan.comments].some(value=>String(value||'').toLowerCase().includes(search))).sort((a,b)=>{const left=a[this.loanSort]??'',right=b[this.loanSort]??'';const result=typeof left==='number'&&typeof right==='number'?left-right:String(left).localeCompare(String(right));return this.loanSortDirection==='asc'?result:-result;});
     const totalPages=Math.max(1,Math.ceil(filtered.length/this.loanPageSize));
     const page=Math.min(this.loanPage,totalPages);
     const startIndex=(page-1)*this.loanPageSize;

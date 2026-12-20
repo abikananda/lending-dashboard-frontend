@@ -11,7 +11,7 @@ import { ApiService, RepaymentSnapshot } from '../core/api.service';
   template:`
     <a routerLink="/dashboard">← Back to portfolio</a><h1>Loan repayment history</h1><p>Imported cumulative repayment snapshots for loan <strong>{{loanId}}</strong>. These are report snapshots, not individual EMI transaction records.</p>
     @if(snapshots$|async;as rows){<section class="panel"><table><thead><tr><th>Report imported</th><th>Import batch</th><th>Source row</th><th>Cumulative received</th><th>Principal received</th><th>Interest received</th><th>Status</th></tr></thead><tbody>
-    @for(row of rows;track row.importBatchId+'-'+row.sourceRowNumber){<tr><td>{{row.importedAt?(row.importedAt|date:'medium'):'—'}}</td><td>{{row.importBatchId}}</td><td>{{row.sourceRowNumber}}</td><td>{{row.cumulativeReceived|currency:'INR':'symbol':'1.2-2'}}</td><td>{{row.reportedPrincipalReceived|currency:'INR':'symbol':'1.2-2'}}</td><td>{{row.reportedInterestReceived|currency:'INR':'symbol':'1.2-2'}}</td><td>{{row.processingStatus}}</td></tr>}
+    @for(row of rows;track row.importBatchId+'-'+row.sourceRowNumber){<tr><td>{{row.importedAt?(row.importedAt|date:'medium':'+0530':'en-IN')+' IST':'—'}}</td><td>{{row.importBatchId}}</td><td>{{row.sourceRowNumber}}</td><td>{{row.cumulativeReceived|currency:'INR':'symbol':'1.2-2'}}</td><td>{{row.reportedPrincipalReceived|currency:'INR':'symbol':'1.2-2'}}</td><td>{{row.reportedInterestReceived|currency:'INR':'symbol':'1.2-2'}}</td><td>{{row.processingStatus}}</td></tr>}
     @empty{<tr><td colspan="7">No historical imported snapshots are available for this loan.</td></tr>}
     </tbody></table></section>} @else {<p>Loading repayment snapshots…</p>}
   `,

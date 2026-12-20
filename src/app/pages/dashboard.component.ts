@@ -129,10 +129,29 @@ export class DashboardComponent {
   investmentTrend(loans:Loan[]){
     if(this.trendCache?.loans===loans&&this.trendCache.window===this.trendWindow)return this.trendCache.value;
     const daily=this.trendWindow==='DAILY';
-    const now=new Date();
-    const periods=Array.from({length:daily?60:12},(_,i)=>{const d=daily?new Date(now.getFullYear(),now.getMonth(),now.getDate()-59+i):new Date(now.getFullYear(),now.getMonth()-11+i,1);return{key:daily?this.localDateKey(d):`${d.getFullYear()}-${d.getMonth()}`,label:d.toLocaleDateString('en-IN',daily?{day:'2-digit',month:'short'}:{month:'short'})};});
+    const today=this.istDateParts(new Date());
+    const periods=Array.from({length:daily?60:12},(_,i)=>{
+      const d=daily
+        ?new Date(Date.UTC(today.year,today.month-1,today.day-59+i))
+        :new Date(Date.UTC(today.year,today.month-12+i,1));
+      const year=d.getUTCFullYear(),month=d.getUTCMonth()+1,day=d.getUTCDate();
+      const key=daily?`${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`:`${year}-${String(month).padStart(2,'0')}`;
+      const label=new Intl.DateTimeFormat('en-IN',{timeZone:'UTC',...(daily?{day:'2-digit',month:'short'}:{month:'short'})}).format(d);
+      return{key,label};
+    });
     const totals=new Map(periods.map(period=>[period.key,{total:0,active:0,closed:0,npa:0}]));
-    for(const loan of loans){const date=new Date(loan.investmentDate);if(Number.isNaN(date.getTime()))continue;const key=daily?String(loan.investmentDate).slice(0,10):`${date.getFullYear()}-${date.getMonth()}`;const bucket=totals.get(key);if(!bucket)continue;const amount=loan.investedAmount||0;bucket.total+=amount;if(loan.loanStatus==='ACTIVE')bucket.active+=amount;if(loan.loanStatus==='CLOSED')bucket.closed+=amount;if(loan.npa)bucket.npa+=amount;}
+    for(const loan of loans){
+      // investmentDate is a LocalDate (yyyy-MM-dd), not a timestamp: never timezone-shift it.
+      const date=String(loan.investmentDate||'').slice(0,10);
+      const key=daily?date:date.slice(0,7);
+      const bucket=totals.get(key);
+      if(!bucket)continue;
+      const amount=loan.investedAmount||0;
+      bucket.total+=amount;
+      if(loan.loanStatus==='ACTIVE')bucket.active+=amount;
+      if(loan.loanStatus==='CLOSED')bucket.closed+=amount;
+      if(loan.npa)bucket.npa+=amount;
+    }
     const series=(name:string,key:'total'|'active'|'closed'|'npa')=>({name,series:periods.map(period=>({name:period.label,value:totals.get(period.key)![key]}))});
     const value=[series('Total','total'),series('Active','active'),series('Closed','closed'),series('NPA','npa')];
     this.trendCache={loans,window:this.trendWindow,value};
@@ -150,8 +169,20 @@ export class DashboardComponent {
     this.tableCache={loans,filter:this.loanFilter,search,page:this.loanPage,pageSize:this.loanPageSize,sort:this.loanSort,direction:this.loanSortDirection,view};
     return view;
   }
-  private localDateKey(date:Date){return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;}
-  private monthly(loans:Loan[]){const now=new Date();const months=Array.from({length:12},(_,i)=>{const d=new Date(now.getFullYear(),now.getMonth()-11+i,1);return{key:`${d.getFullYear()}-${d.getMonth()}`,label:d.toLocaleDateString('en-IN',{month:'short'})};});const series=(name:string,test:(l:Loan)=>boolean)=>({name,series:months.map(m=>({name:m.label,value:loans.filter(l=>{const d=new Date(l.investmentDate);return test(l)&&`${d.getFullYear()}-${d.getMonth()}`===m.key;}).length}))});return[series('Total',()=>true),series('Active',l=>l.loanStatus==='ACTIVE'),series('Closed',l=>l.loanStatus==='CLOSED')];}
+  private istDateParts(date:Date){
+    const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);
+    return{year:Number(parts.find(part=>part.type==='year')?.value),month:Number(parts.find(part=>part.type==='month')?.value),day:Number(parts.find(part=>part.type==='day')?.value)};
+  }
+  private monthly(loans:Loan[]){
+    const today=this.istDateParts(new Date());
+    const months=Array.from({length:12},(_,i)=>{
+      const d=new Date(Date.UTC(today.year,today.month-12+i,1));
+      const key=`${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}`;
+      return{key,label:new Intl.DateTimeFormat('en-IN',{timeZone:'UTC',month:'short'}).format(d)};
+    });
+    const series=(name:string,test:(l:Loan)=>boolean)=>({name,series:months.map(m=>({name:m.label,value:loans.filter(l=>test(l)&&String(l.investmentDate||'').slice(0,7)===m.key).length}))});
+    return[series('Total',()=>true),series('Active',l=>l.loanStatus==='ACTIVE'),series('Closed',l=>l.loanStatus==='CLOSED')];
+  }
   private sum(items:Loan[],pick:(l:Loan)=>number){return items.reduce((total,item)=>total+(pick(item)||0),0);}
   statusColor(name:string){return name==='Active'?'#27bf91':name==='Closed'?'#9b69dd':'#ed5c68';}
   initials(name:string){return(name||'?').split(' ').slice(0,2).map(x=>x[0]).join('').toUpperCase();}

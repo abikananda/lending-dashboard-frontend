@@ -12,7 +12,7 @@ import { ApiService, InvestmentReconciliationRow } from '../core/api.service';
     @if(rows$ | async; as rows){
       <section class="summary"><strong>{{rows.length}}</strong><span>Open exceptions in the latest loan-report import</span></section>
       @if(loadError){<p class="error" role="alert">{{loadError}}</p>}
-      @if(hasAmbiguousIdentity(rows)){<p class="error" role="alert">Some rows have duplicate scheme IDs. Automatic matching is intentionally disabled; resolve the loan identity manually before treating this batch as reconciled.</p>}
+      @if(hasAmbiguousIdentity(rows)){<p class="error" role="alert">Some rows have duplicate loan IDs or ambiguous legacy scheme IDs. Automatic matching is intentionally disabled; resolve the loan identity manually before treating this batch as reconciled.</p>}
       <div class="panel"><div class="table-wrap"><table><thead><tr><th>Row</th><th>Loan / Scheme</th><th>Borrower</th><th>Exception</th><th>Source received</th><th>Ledger received</th><th>Details</th></tr></thead><tbody>
       @for(row of rows;track $index){<tr><td>{{row.rowNumber??'—'}}</td><td><b>{{row.loanId||'—'}}</b><small>{{row.schemeId||'—'}}</small></td><td>{{row.borrowerName||'—'}}</td><td><span [class.critical]="row.status==='AMBIGUOUS_IDENTITY'">{{row.status}}</span></td><td>{{row.sourceReceivedAmount|currency:'INR':'symbol':'1.2-2'}}</td><td>{{row.ledgerReceivedAmount|currency:'INR':'symbol':'1.2-2'}}</td><td>{{row.details}}</td></tr>}
       @empty{<tr><td colspan="7" class="empty">{{loadError ? 'Exception data could not be loaded. Refresh after the API is available.' : 'No reconciliation exceptions found.'}}</td></tr>}

@@ -47,7 +47,7 @@ describe('ReconciliationExceptionsComponent', () => {
       }]) } }]
     }).compileComponents();
 
-    fixture = TestBed.createComponent(ReconciliationExceptionsComponent);
+    const fixture = TestBed.createComponent(ReconciliationExceptionsComponent);
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Automatic matching is intentionally disabled');
